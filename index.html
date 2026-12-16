@@ -179,8 +179,10 @@ textarea { min-height: 72px; resize: vertical; }
 .toast-btn { appearance: none; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0 0 0 12px; }
 .art { position: relative; overflow: hidden; }
 .art img.photo { width: 100%; height: 100%; object-fit: cover; }
-.art img.refbadge { position: absolute; right: 6px; bottom: 6px; width: 30px; height: 30px; object-fit: cover; border-radius: 50%; border: 2px solid var(--surface); }
+.art img.refbadge { cursor: zoom-in; position: absolute; right: 6px; bottom: 6px; width: 40px; height: 40px; object-fit: cover; border-radius: 50%; border: 2px solid var(--surface); }
 .refimg { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--rule); }
+.refview { position: relative; appearance: none; padding: 0; margin: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; overflow: hidden; }
+.refview .refimg { display: block; width: 168px; height: 210px; border-radius: 10px; }
 .lbsheet { width: min(900px, 100%); }
 .lbframe { border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: #F7F5EF; }
 .lbframe svg { display: block; width: 100%; height: auto; max-height: none; }
@@ -1457,7 +1459,7 @@ function renderSheet() {
         ${(WEAR[TYPE[draft.type].cat] || []).length ? `<div class="row" style="align-items:flex-end"><label class="field" style="flex:1;min-width:150px">How I wear it<select id="wearSel"><option value="">Not set</option>${WEAR[TYPE[draft.type].cat].map(o => `<option${o === draft.wear ? " selected" : ""}>${o}</option>`).join("")}</select></label>${TYPE[draft.type].cat === "Bottoms" ? `<label class="field" style="flex:1;min-width:150px">Hem<select id="hemSel"><option value="">Not set</option>${HEMS.map(o => `<option${o === draft.hem ? " selected" : ""}>${o}</option>`).join("")}</select></label>` : ""}</div>` : ""}
         <label class="field">Notes<input type="text" id="pieceNotes" value="${esc(draft.notes || "")}" maxlength="120" placeholder="Where it's from, how to style it"></label>
         <div class="slot"><span>Reference (optional)</span>
-          <div class="row">${draft.photo && IMAGES[draft.photo] ? `<img class="refimg" src="${IMAGES[draft.photo]}" alt="Reference photo of ${esc(draft.name)}"><button class="btn" data-act="ref-photo">Replace photo</button><button class="btn quiet" data-act="ref-remove">Remove photo</button>` : `<button class="btn" data-act="ref-photo">Add a photo</button><span class="small muted">Helps you tell similar pieces apart.</span>`}</div>
+          <div class="row">${draft.photo && IMAGES[draft.photo] ? `<button type="button" class="refview" aria-label="Enlarge the photo of ${esc(draft.name)}"><img class="refimg" src="${IMAGES[draft.photo]}" alt=""><span class="pp-zoom" aria-hidden="true">Tap to enlarge</span></button><button class="btn" data-act="ref-photo">Replace photo</button><button class="btn quiet" data-act="ref-remove">Remove photo</button>` : `<button class="btn" data-act="ref-photo">Add a photo</button><span class="small muted">Helps you tell similar pieces apart.</span>`}</div>
           <div class="row" style="align-items:flex-end"><label class="field" style="flex:1;min-width:180px">Link<input type="url" id="pieceLink" value="${esc(draft.link || "")}" maxlength="500" placeholder="https://"></label>${safeLink(draft.link) ? `<a class="btn quiet" href="${esc(safeLink(draft.link))}" target="_blank" rel="noopener noreferrer">Open link</a>` : ""}</div>
         </div>
       </div>
@@ -2216,6 +2218,16 @@ function outfitLightItems(o) {
   return outfitPhotos(o).map((k, i) => ({ src: IMAGES[k], alt: `Photo ${i + 1} of outfit ${o.num}`, label: `${outfitName(o)}, photo ${i + 1}`, caption: outfitName(o),
     actions: [{ id: "remove", label: "Remove photo", run: () => { const id = o.id; closeLightbox(); withUndo("Photo removed", () => { const x = state.outfits.find(y => y.id === id); if (x) x.photos = (x.photos || []).filter(p => p !== k); }); openOutfit(id); } }] }));
 }
+/* a piece's own photo, full screen: tap the small round photo on a piece, or the photo in the editor */
+const piecePhotoItem = (src, name) => [{ src, alt: "Photo of " + name, label: name, caption: name }];
+document.addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest(".refbadge, .refview"); if (!t) return;
+  if (t.classList.contains("refview")) { if (!draft || !IMAGES[draft.photo]) return; e.stopPropagation(); e.preventDefault(); return openLightbox(piecePhotoItem(IMAGES[draft.photo], draft.name || "Photo"), 0, t); }
+  if (selecting) return;
+  const tile = t.closest("[data-piece]"), p = tile && state.pieces.find(x => x.id === tile.dataset.piece);
+  if (!p || !IMAGES[p.photo]) return;
+  e.stopPropagation(); e.preventDefault(); openLightbox(piecePhotoItem(IMAGES[p.photo], p.name), 0, tile);
+}, true);
 /* clicks on the dark backdrop close the viewer; swipes move between photos */
 document.addEventListener("click", e => { if (lightState && e.target.classList && (e.target.classList.contains("lightbox") || e.target.classList.contains("lb-figure"))) closeLightbox(); });
 let lbTouch = null;
