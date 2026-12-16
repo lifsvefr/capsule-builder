@@ -147,6 +147,11 @@ input[type="color"] { width: 44px; height: 36px; border: 1px solid var(--rule); 
 input[type="search"], textarea { width: 100%; border: 1px solid var(--rule); background: var(--bg); border-radius: 6px; padding: 8px 10px; font: inherit; color: inherit; }
 textarea { min-height: 72px; resize: vertical; }
 .toolbar { display: grid; gap: 10px; }
+.seg { display: flex; gap: 2px; padding: 3px; background: var(--surface); border: 1px solid var(--rule); border-radius: 999px; }
+.seg-btn { flex: 1 1 0; min-width: 0; appearance: none; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; padding: 8px 6px; border-radius: 999px; cursor: pointer; transition: background .18s, color .18s, box-shadow .18s; }
+.seg-btn[aria-pressed="true"] { background: var(--fg); color: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.seg-btn:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.seg-n { font-weight: 500; opacity: .65; margin-left: 5px; font-variant-numeric: tabular-nums; }
 .look { background: var(--tile); border-radius: 5px; padding: 10px; }
 .flatlay { display: block; width: 100%; height: auto; max-height: 420px; }
 .flatlay.compact { max-height: 280px; }
@@ -1349,9 +1354,9 @@ function renderPieces() {
     <div class="row" style="justify-content:space-between"><h2>Pieces${state.pieces.length ? ` <span class="small muted">${state.pieces.length}${wishCount ? ` · ${wishCount} on wishlist` : ""}</span>` : ""}</h2><div class="row">${state.pieces.length ? `<button class="btn quiet" data-act="select-mode" aria-pressed="${selecting}">${selecting ? "Done" : "Select"}</button><button class="btn quiet" data-act="open-starters">Starter sets</button>` : ""}<button class="btn primary" data-act="new-piece">Add a piece</button></div></div>
     ${!state.palette.length ? `<p class="small muted">Tip: set up a palette first, so its colors are one tap away. You can also pick any custom color.</p>` : ""}
     ${state.pieces.length ? `${selecting ? `<p class="small muted selhint">Tap pieces to pick them, then tap Make outfits.</p>` : `<p class="small muted selhint">To make outfits with several pieces, press and hold a piece, or tap Select.</p>`}${tipsHTML()}<div class="toolbar">
+        <div class="seg" role="group" aria-label="Show">${[["All", "Everything", state.pieces.length], ["Owned", "In my closet", state.pieces.length - wishCount], ["Wishlist", "Wishlist", wishCount]].map(([k, l, n]) => `<button class="seg-btn" data-closet="${k}" aria-pressed="${k === closetFilter}">${l}<span class="seg-n">${n}</span></button>`).join("")}</div>
         <input type="search" id="pieceSearch" placeholder="Search by name, color, pattern or note" value="${esc(pieceSearch)}" aria-label="Search pieces">
         <div class="chips">${["All", ...cats].map(c => `<button class="chip" data-pcat="${c}" aria-pressed="${c === pieceCat}">${c}</button>`).join("")}</div>
-        <div class="chips">${[["All", "Everything"], ["Owned", "In my closet"], ["Wishlist", "Wishlist"]].map(([k, l]) => `<button class="chip" data-closet="${k}" aria-pressed="${k === closetFilter}">${l}</button>`).join("")}</div>
         ${state.pieces.some(p => p.photo) ? `<div class="row"><button class="chip" data-act="toggle-photos" aria-pressed="${showPhotos}">Show photos</button></div>` : ""}
       </div>
       <div id="pieceList"></div>`
