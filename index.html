@@ -205,7 +205,7 @@ section.block > * { min-width: 0; }
 .sortrow .chips { margin-bottom: 0; flex: 1 1 260px; min-width: 0; }
 .sortsel { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .sortsel select { width: auto; padding: 6px 8px; font-size: 13px; }
-.lightbox { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: calc(56px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px)); background: rgba(12, 12, 14, .72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); grid-template-rows: 1fr auto; gap: 12px; }
+.lightbox { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: calc(56px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px)); background: rgba(12, 12, 14, .72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); grid-template-rows: 1fr auto; gap: 12px; }
 .lb-figure { margin: 0; display: grid; gap: 8px; justify-items: center; align-content: center; min-height: 0; max-height: 100%; }
 .lb-figure img { max-width: min(92vw, 900px); max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); object-fit: contain; border-radius: 8px; display: block; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
 .lb-figure figcaption { color: #F1EFE8; font-size: 13px; display: flex; gap: 10px; }
@@ -249,6 +249,12 @@ details.fold > summary .small { font-weight: 400; }
 .pp-x { appearance: none; border: 0; background: none; color: var(--pp-acc); font-weight: 700; padding: 4px 2px; cursor: pointer; }
 .pp-art { background: var(--pp-tile); border-radius: 12px; padding: 16px; display: grid; place-items: center; }
 .pp-art svg { width: min(200px, 60%); height: auto; max-height: 220px; }
+.pp-media { display: grid; grid-template-columns: 1fr 36%; gap: 10px; }
+.pp-photo { position: relative; appearance: none; border: 0; padding: 0; margin: 0; border-radius: 12px; overflow: hidden; background: var(--pp-tile); cursor: zoom-in; aspect-ratio: 4 / 5; }
+.pp-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pp-zoom { position: absolute; left: 8px; bottom: 8px; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: rgba(15,14,12,.6); color: #fff; }
+.pp-media .pp-art { padding: 10px; }
+.pp-media .pp-art svg { width: 100%; max-height: 150px; }
 .pp-sub { margin: 0; font-size: 14px; color: var(--pp-muted); }
 .pp-note { margin: 0; font-size: 14px; font-style: italic; }
 .pp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
@@ -2039,7 +2045,7 @@ async function saveFile(filename, data, okMsg) {
   } catch (e) { toast("Saving files isn't available here"); }
 }
 
-/* reference photos: kept small, stored with the wardrobe */
+/* photos: scaled down before saving, stored with the wardrobe */
 function readImage(file, maxSide, done) {
   const fr = new FileReader();
   fr.onload = () => {
@@ -2267,7 +2273,7 @@ function renderPop() {
   let root = $("#popRoot"); if (!root) { root = document.createElement("div"); root.id = "popRoot"; document.body.appendChild(root); }
   root.innerHTML = `<div class="pp-scrim" data-pp="close"><div class="pp" role="dialog" aria-modal="true" aria-label="${esc(p.name)}">
     <div class="pp-head"><div><div class="pp-kicker">${esc(CORE(p))} · ${owned(p) ? "Owned" : "Wishlist"}</div><h2>${esc(p.name)}</h2></div><button class="pp-x" data-pp="close">Close</button></div>
-    <div class="pp-art">${drawPiece(p)}</div>
+    ${p.photo && IMAGES[p.photo] ? `<div class="pp-media"><button class="pp-photo" data-pp="photo" aria-label="Enlarge the photo of ${esc(p.name)}"><img src="${IMAGES[p.photo]}" alt=""><span class="pp-zoom" aria-hidden="true">Tap to enlarge</span></button><div class="pp-art">${drawPiece(p)}</div></div>` : `<div class="pp-art">${drawPiece(p)}</div>`}
     <p class="pp-sub">${esc(pieceLabel(p))}${wt ? " · " + esc(wt) : ""}</p>
     ${tags.length ? `<p class="pp-sub">${esc(tags.join(" · "))}</p>` : ""}
     ${p.notes ? `<p class="pp-note">${esc(p.notes)}</p>` : ""}
@@ -2285,6 +2291,7 @@ document.addEventListener("click", e => {
     const act = b.dataset.pp;
     if (act === "close") { if (b.classList.contains("pp-scrim") && e.target !== b) return; return closePop(); }
     const p = state.pieces.find(x => x.id === popCtx?.pid); if (!p) return closePop();
+    if (act === "photo") { if (p.photo && IMAGES[p.photo]) openLightbox([{ src: IMAGES[p.photo], alt: "Photo of " + p.name, label: p.name, caption: p.name }], 0, b); return; }
     if (act === "edit") { closePop(); return openPieceEditor(p.id); }
     if (act === "select") { if (sel.has(p.id)) sel.delete(p.id); else sel.add(p.id); renderPickBar(); renderPieceList(); return renderPop(); }
     if (act === "outfits") { closePop(); closeSheet(); picks = [p.id]; outFilter = "All"; ideas = []; genMsg = ""; show("outfits"); renderOutfits(); try { window.scrollTo({ top: 0 }); } catch (err) {} return; }
@@ -2303,7 +2310,7 @@ document.addEventListener("click", e => {
   const card = hit.closest("[data-oid]");
   openPop(hit.getAttribute("data-tp"), card ? card.dataset.oid : null);
 }, true);
-document.addEventListener("keydown", e => { if (e.key === "Escape" && popCtx) { e.stopPropagation(); closePop(); } }, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && popCtx && !lightState) { e.stopPropagation(); closePop(); } }, true);
 
 /* ---------- several pieces at once: select, then make outfits with all of them ---------- */
 function noPickIdeasMsg() { return "No outfits work with all of these together under these filters. Try Any season, turn off Comfy day or Only what I own, or remove one of the pieces."; }
@@ -2605,7 +2612,7 @@ document.addEventListener("change", e => {
   if (t.dataset.slotCustom !== undefined) { readDraftInputs(); draft.fill.colors[+t.dataset.slotCustom] = t.value; return renderSheet(); }
   if (t.id === "colHex") { colorDraft.hex = t.value; const n = $("#colName"); if (n) n.placeholder = autoName(t.value); }
   if (t.id === "imgInput") return handleImage(t);
-  if (t.id === "refInput") { const f = t.files && t.files[0]; t.value = ""; if (!f || !draft) return; return readImage(f, 360, src => { const id = draft.photo || uidGen(); IMAGES[id] = src; draft.photo = id; pushImage(id, src); renderSheet(); }); }
+  if (t.id === "refInput") { const f = t.files && t.files[0]; t.value = ""; if (!f || !draft) return; return readImage(f, 1000, src => { const id = draft.photo || uidGen(); IMAGES[id] = src; draft.photo = id; pushImage(id, src); renderSheet(); }); }
   if (t.id === "outfitPhotoInput") { const f = t.files && t.files[0]; t.value = ""; const o = state.outfits.find(x => x.id === photoTarget); if (!f || !o) return; return readImage(f, 1000, src => { const id = uidGen(); IMAGES[id] = src; o.photos = [...(o.photos || []), id]; pushImage(id, src); save(); renderOutfits(); openOutfit(o.id); toast("Photo added"); }); }
   if (t.id === "outfitSort") { state.outfitSort = t.value; save(); return renderOutfits(); }
   if (t.id === "importInput") return handleImport(t);
